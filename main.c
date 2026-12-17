@@ -29,12 +29,13 @@ int main() {
 
     //read through the file and find the number of items.
     FILE *f = fopen("words.txt", "rb"); //open words.txt for reading only
-    if (f == NULL) {
+    if (f == NULL) { // files doesn't exist or some sort of error happened
         perror("fopen");
         return -1;
     }
-    char *linefeed = NULL;
 
+    // go line by line through the file to get the size
+    char *linefeed = NULL;
     size_t size = 0;
     while(getline(&linefeed, &size, f) != -1) { //-1 means EOF
         line_count++;
@@ -66,14 +67,21 @@ int main() {
     // user input
     char *user_input = NULL;
 
-    while(true) {
-    //get the user input
-    int count = 0;
-    printf("Enter your word > ");
-    size = 5;
-    getline(&user_input, &size, stdin); //get the userinput
+    // stop if user input is above 5
+    int guess_count = 0;
 
-    //loop through it multiple times and make the letters colored
+    while(true) {
+        //get the user input
+        int count = 0;
+        printf("%d guesse(s) left \n", (5-guess_count));
+        printf("Enter your word > ");
+        size = 5;
+        getline(&user_input, &size, stdin); //get the userinput
+        // increment guess count
+        guess_count++;
+
+
+        // loop through it multiple times and make the letters colored
         // for (size_t i = 0; i < 5; i++) { //words are only 5 letters
         //     if (user_input[i] == random_generated_word[i]) { //check if green or not
         //         printf(GREEN "%c" RESET, user_input[i]);
@@ -146,8 +154,8 @@ int main() {
 
         puts("");
 
-        //if all the letters are right
-        if (count == 5) {
+        // break from loop if user gets it right or goes over the guess limit
+        if (count == 5 || guess_count >= 5) {
             break;
         }
     }
