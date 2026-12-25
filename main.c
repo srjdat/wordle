@@ -10,26 +10,13 @@
 #define GRAY    "\033[0;90m"
 #define RESET   "\033[0m"
 
-//function to check if the letter exists
-// this is for yellow letters
-bool exists(char user_input, char *random_word) {
-    size_t size = strlen(random_word);
-
-    for (size_t i = 0; i < size; i++) {
-        if (random_word[i] == user_input) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 int main() {
+    // how many words there are
     int line_count = 0;
 
     //read through the file and find the number of items.
     FILE *f = fopen("words.txt", "rb"); //open words.txt for reading only
-    if (f == NULL) { // files doesn't exist or some sort of error happened
+    if (f == NULL) { // files doesn't exist
         perror("fopen");
         return -1;
     }
@@ -79,22 +66,6 @@ int main() {
         getline(&user_input, &size, stdin); //get the userinput
         // increment guess count
         guess_count++;
-
-
-        // loop through it multiple times and make the letters colored
-        // for (size_t i = 0; i < 5; i++) { //words are only 5 letters
-        //     if (user_input[i] == random_generated_word[i]) { //check if green or not
-        //         printf(GREEN "%c" RESET, user_input[i]);
-        //         count++;
-        //     } else { //check if yellow or not. it exists but not in that spot
-        //         count--;
-        //         if (exists(user_input[i], random_generated_word)) {
-        //             printf(YELLOW "%c" RESET, user_input[i]);
-        //         } else {
-        //             printf(GRAY "%c" RESET, user_input[i]);
-        //         }
-        //     }
-        // }
 
         // color for each letter
         char word_color_array[5] = "";
