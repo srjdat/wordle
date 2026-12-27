@@ -9,10 +9,12 @@
 #define GRAY "\033[0;90m"
 #define RESET "\033[0m"
 
+// checking how many letters are different
 int difference(const char *current, const char* previous) {
 	int count = 0; 
 	
 	int len = strlen(current);
+	
 	
 	for (size_t i = 0; i < len; i++) {
 		if (current[i] != previous[i]) {
@@ -21,6 +23,26 @@ int difference(const char *current, const char* previous) {
 	}
 	
 	return count; 
+}
+
+// length validation
+char *len_validation(size_t *len) {
+	char *line = NULL; // the user input
+	size_t linecap = 0; // buffer space for the user input
+	ssize_t linelen; // size of the user input
+	
+	// check if getline is returning end of file, if so throw out an error
+	if ((linelen = getline(&line, &linecap, stdin)) == -1) {
+        fprintf(stderr, "Error occurred\n");
+        exit(EXIT_FAILURE);
+    }
+	
+	// null terminate the user input
+	line[linelen-1] = '\0';
+	linelen--;
+	
+	*len = linelen;
+	return line;    
 }
 
 int main() {
@@ -43,91 +65,108 @@ int main() {
 
     // random word each time
     int rand_num = arc4random()%line_count;
-    printf("%d\n", rand_num);
+    // printf("%d\n", rand_num);
     
-
-    // allocate memory for the random word that we pick
-    char *random_generated_word = calloc(5, sizeof(char));
-
     // loop through file until we get rand_num th element
     int i = 0;
     linefeed = NULL;
-    size = 5;
     fseek(f, 0, SEEK_SET);
     while (i <= rand_num) {
         i++;
         getline(&linefeed, &size, f); // get the word
     }
     fclose(f); // close the file
+	size = 5; // set the size back to 5, since getline changes the capacity buffer
+	
+    // allocate memory for the random word that we pick
+    char *random_generated_word = calloc(5, sizeof(char)); // TODO: free this at the end
 
-    strncpy(random_generated_word, linefeed, size-1); // copy the word from the file to random generated word variable
-    random_generated_word[size-1] = '\0';
+    strlcpy(random_generated_word, linefeed, size); // copy the word from the file to random generated word variable
     free(linefeed);
-
-    char *user_input = NULL;
+	
+	char *user_input = NULL; // TODO: free this at the end
     const char *poop = "poop";
     int guess_count = 0; // increment every time user enters a word to output at the end
     bool first = true; 
-	char *prev = calloc(5, sizeof(char)); 
-	printf("%s", random_generated_word);
+	char prev[5] = {0};
+	
+	printf("%s\n", random_generated_word);
 
 	while (true) {
         int count = 0;
-
-        
-        // check if they changed one letter or not
-        if (!first) {
-        	// not the first guess so there's a previous answer
-        	strlcpy(prev, user_input, size); // copy over previous user_input to prev
-        	printf("%s", prev);
-			
-			// get new user input
-			printf("Enter your word > ");
-			scanf("%4s", user_input);
-			// increment user count
-			guess_count++;
-			
-			// get difference
-			if (difference(user_input, prev) > 1) {
-				puts("Please only change one letter");
-			} else {
-				for (size_t i = 0; i < 4; i++) {
-					if (user_input[i] == poop[i]) {
-						printf(GREEN "%c" RESET, user_input[i]);
-						count++;
-					} else {
-						printf(GRAY "%c" RESET, user_input[i]);
-					}
-				}
-				puts("\n"); // new line after 
-			}
-		} else {
-        	// first guess so compare with word given
-			
-			// get new user input
-			printf("Enter your word > ");
-			size = 4;
-			getline(&user_input, &size, stdin);
-			// increment user count
-			guess_count++;
-			
-			if (difference(user_input, random_generated_word) > 1) {
-				puts("Please only change one letter");
-			} else {
-				for (size_t i = 0; i < 4; i++) {
-					if (user_input[i] == poop[i]) {
-						printf(GREEN "%c" RESET, user_input[i]);
-						count++;
-					} else {
-						printf(GRAY "%c" RESET, user_input[i]);
-					}
-				}
-				puts("\n"); // new line after 			
-			}
+  		
+		printf("Enter your word > ");
 		
-			first = false;	
-        }
-        
+  		// if this input is the first input
+  		if (first) {
+  			
+  			// 1st check: whether the input is four letters or more
+  			// if input is more or less than four letters then reject input
+  			// if input is four letters, continue
+
+			size_t len; 
+			user_input = len_validation(&len); //  get user in
+
+			// ensure user input is only 4 letters
+  			if (len != 4) {
+  				puts("Please enter a 4 letter word");
+  			} else { // move onto second user input validation
+  				// check if there is only one letter different
+  				if (difference(user_input, random_generated_word) > 1) { // we compare with random generated word since this is the first guess
+  					puts("Please only change one letter!"); // user changed more than one letter compared to given word
+				} else { // user only changed one letter
+					// user made a valid input
+					guess_count++; // increment guess count
+					// check for how many letters are correct and incorrect
+					for (size_t i = 0; i < 4; i++) {
+						if (user_input[i] == poop[i]) {
+							printf(GREEN "%c" RESET, user_input[i]);
+							count++;
+						} else {
+							printf(GRAY "%c" RESET, user_input[i]);
+						}
+					}
+					puts(""); 
+
+					// change first to false since user can never have a first again
+					first = false;
+				}
+  			}
+  			
+  			
+  		} else { // it isn't the first input
+  			
+  			// store the previous user_input
+  			strlcpy(prev, user_input, size);
+  			
+  			// check length validation
+  			size_t len; 
+  			user_input = len_validation(&len);
+  			if (len != 4) {
+  				// not four letter word
+  				puts("Please enter a 4 letter word");	
+  				// set user_input to the previous one so we don't override prev
+  				strlcpy(user_input, prev, size);
+  			} else { // length is correct
+  				// check for difference
+  				if (difference(user_input, prev) > 1) {
+  					puts("Please only change one letter!");
+  				} else { // user only changed one letter
+  					// user made a valid input
+  					guess_count++; // increment guess count
+					// check for how many letters are correct and incorrect
+					for (size_t i = 0; i < 4; i++) {
+						if (user_input[i] == poop[i]) {
+							printf(GREEN "%c" RESET, user_input[i]);
+							count++;
+						} else {
+							printf(GRAY "%c" RESET, user_input[i]);
+						}
+					}
+					puts(""); 
+  				}
+  			}
+  		}     
 
 		
         if (count == 4) { // all the letters are correct
@@ -138,5 +177,6 @@ int main() {
     
     // free all the stuff!
     free(random_generated_word);
+    free(user_input);
     return 0;
 }
