@@ -10,11 +10,10 @@
 #define RESET "\033[0m"
 
 // checking how many letters are different
-int difference(const char *current, const char* previous) {
+int difference(const char *current, const char *previous) {
 	int count = 0; 
 	
 	int len = strlen(current);
-	
 	
 	for (size_t i = 0; i < len; i++) {
 		if (current[i] != previous[i]) {
@@ -45,6 +44,22 @@ char *len_validation(size_t *len) {
 	return line;    
 }
 
+// checking if word exists
+bool exists(FILE *f, const char *word) {
+	bool exists = false; // false by default
+	
+	char *lf = NULL;
+	size_t lc = 0; 
+	while(getline(&lf, &lc, f) != -1) {
+		lf[strlen(lf) - 1] = '\0'; // set the last letter to null terminator
+		if (strcmp(word, lf) == 0) {
+			exists = true;
+		} 
+	} 
+	
+	return exists;
+}
+
 int main() {
     // how many words there are
     int line_count = 0;
@@ -58,8 +73,8 @@ int main() {
 
     // go line by line through the file to get the size
     char *linefeed = NULL;
-    size_t size = 0;
-    while (getline(&linefeed, &size, f) != -1) { // unless it's end of file
+    size_t linecap = 0;
+    while (getline(&linefeed, &linecap, f) != -1) { // unless it's end of file
         line_count++;
     }
 
@@ -73,10 +88,9 @@ int main() {
     fseek(f, 0, SEEK_SET);
     while (i <= rand_num) {
         i++;
-        getline(&linefeed, &size, f); // get the word
+        getline(&linefeed, &linecap, f); // get the word
     }
-    fclose(f); // close the file
-	size = 5; // set the size back to 5, since getline changes the capacity buffer
+    size_t size = 5; // how many letters the words have
 	
     // allocate memory for the random word that we pick
     char *random_generated_word = calloc(5, sizeof(char)); // TODO: free this at the end
@@ -115,25 +129,30 @@ int main() {
   				if (difference(user_input, random_generated_word) > 1) { // we compare with random generated word since this is the first guess
   					puts("Please only change one letter!"); // user changed more than one letter compared to given word
 				} else { // user only changed one letter
-					// user made a valid input
-					guess_count++; // increment guess count
-					// check for how many letters are correct and incorrect
-					for (size_t i = 0; i < 4; i++) {
-						if (user_input[i] == poop[i]) {
-							printf(GREEN "%c" RESET, user_input[i]);
-							count++;
-						} else {
-							printf(GRAY "%c" RESET, user_input[i]);
+					// check if the word exists
+					fseek(f, 0, SEEK_SET); // reset it to the beginning of the file
+					if (exists(f, user_input)) { // word exists
+						// user made a valid input
+						guess_count++; // increment guess count
+						// check for how many letters are correct and incorrect
+						for (size_t i = 0; i < 4; i++) {
+							if (user_input[i] == poop[i]) {
+								printf(GREEN "%c" RESET, user_input[i]);
+								count++;
+							} else {
+								printf(GRAY "%c" RESET, user_input[i]);
+							}
 						}
-					}
-					puts(""); 
+						puts(""); 
 
-					// change first to false since user can never have a first again
-					first = false;
+						// change first to false since user can never have a first again
+						first = false;
+					} else {
+						// word doesn't exist 
+						puts("Word does not exist");
+					}
 				}
   			}
-  			
-  			
   		} else { // it isn't the first input
   			
   			// store the previous user_input
@@ -152,18 +171,24 @@ int main() {
   				if (difference(user_input, prev) > 1) {
   					puts("Please only change one letter!");
   				} else { // user only changed one letter
-  					// user made a valid input
-  					guess_count++; // increment guess count
-					// check for how many letters are correct and incorrect
-					for (size_t i = 0; i < 4; i++) {
-						if (user_input[i] == poop[i]) {
-							printf(GREEN "%c" RESET, user_input[i]);
-							count++;
-						} else {
-							printf(GRAY "%c" RESET, user_input[i]);
+  					// check if word exists 
+  					fseek(f, 0, SEEK_SET);
+  					if (exists(f, user_input)) {
+						// user made a valid input
+						guess_count++; // increment guess count
+						// check for how many letters are correct and incorrect
+						for (size_t i = 0; i < 4; i++) {
+							if (user_input[i] == poop[i]) {
+								printf(GREEN "%c" RESET, user_input[i]);
+								count++;
+							} else {
+								printf(GRAY "%c" RESET, user_input[i]);
+							}
 						}
-					}
-					puts(""); 
+						puts(""); 
+  					} else {
+  						puts("Word does not exist");
+  					}
   				}
   			}
   		}     
@@ -178,5 +203,6 @@ int main() {
     // free all the stuff!
     free(random_generated_word);
     free(user_input);
+    fclose(f); // close the file
     return 0;
 }
