@@ -60,6 +60,20 @@ bool exists(FILE *f, const char *word) {
 	return exists;
 }
 
+// print helper function
+void print(const char *user_input, const char *comp_word, int *count) {
+	// check for how many letters are correct and incorrect
+	for (size_t i = 0; i < 4; i++) {
+		if (user_input[i] == comp_word[i]) {
+			printf(GREEN "%c" RESET, user_input[i]);
+			count++;
+		} else {
+			printf(GRAY "%c" RESET, user_input[i]);
+		}
+	}
+	puts(""); 
+}
+
 int main() {
     // how many words there are
     int line_count = 0;
@@ -106,9 +120,15 @@ int main() {
 	
 	printf("%s\n", random_generated_word);
 
+	int count = 0;
+	
 	while (true) {
-        int count = 0;
-  		
+		printf("%d", count);
+		if (count == 4) { // all the letters are correct
+        	printf("You Solved Today's Poople in %d tries!", guess_count);
+            break;
+        }
+
 		printf("Enter your word > ");
 		
   		// if this input is the first input
@@ -134,17 +154,9 @@ int main() {
 					if (exists(f, user_input)) { // word exists
 						// user made a valid input
 						guess_count++; // increment guess count
-						// check for how many letters are correct and incorrect
-						for (size_t i = 0; i < 4; i++) {
-							if (user_input[i] == poop[i]) {
-								printf(GREEN "%c" RESET, user_input[i]);
-								count++;
-							} else {
-								printf(GRAY "%c" RESET, user_input[i]);
-							}
-						}
-						puts(""); 
-
+						
+						print(user_input, poop, &count);
+						
 						// change first to false since user can never have a first again
 						first = false;
 					} else {
@@ -170,34 +182,23 @@ int main() {
   				// check for difference
   				if (difference(user_input, prev) > 1) {
   					puts("Please only change one letter!");
+					// set user_input to the previous one so we don't override prev
+					strlcpy(user_input, prev, size);
   				} else { // user only changed one letter
   					// check if word exists 
   					fseek(f, 0, SEEK_SET);
   					if (exists(f, user_input)) {
 						// user made a valid input
 						guess_count++; // increment guess count
-						// check for how many letters are correct and incorrect
-						for (size_t i = 0; i < 4; i++) {
-							if (user_input[i] == poop[i]) {
-								printf(GREEN "%c" RESET, user_input[i]);
-								count++;
-							} else {
-								printf(GRAY "%c" RESET, user_input[i]);
-							}
-						}
-						puts(""); 
+						print(user_input, poop, &count);
   					} else {
   						puts("Word does not exist");
+						// set user_input to the previous one so we don't override prev
+						strlcpy(user_input, prev, size);
   					}
   				}
   			}
   		}     
-
-		
-        if (count == 4) { // all the letters are correct
-        	printf("You Solved Today's Poople in %d tries!", guess_count);
-            break;
-        }
     }
     
     // free all the stuff!
